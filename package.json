@@ -1,0 +1,51 @@
+{
+  "name": "@optimaxpdf/browser-pdf-privacy-kit",
+  "version": "0.1.0",
+  "description": "Client-side TypeScript PDF toolkit for local merge, split, and privacy-risk inspection with zero file uploads.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "BENCHMARKS.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test dist/test/*.test.js",
+    "check": "npm run typecheck && npm run build && npm test"
+  },
+  "keywords": [
+    "pdf",
+    "privacy",
+    "client-side",
+    "browser",
+    "offline",
+    "typescript",
+    "merge",
+    "split",
+    "metadata"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/optimaxpdf/browser-pdf-privacy-kit.git"
+  },
+  "homepage": "https://optimaxpdf.com",
+  "license": "MIT",
+  "dependencies": {
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}
