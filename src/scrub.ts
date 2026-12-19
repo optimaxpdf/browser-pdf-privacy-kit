@@ -1,11 +1,33 @@
-import { PDFDocument, PDFName, PDFRef } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef } from "pdf-lib";
 import { inspectPdfPrivacy } from "./inspect.js";
 import { loadPdfSafely } from "./internal.js";
 import type { PdfInput, ScrubOptions, ScrubWithReportResult } from "./types.js";
 
 function removePageAnnotations(doc: PDFDocument): void {
   for (const page of doc.getPages()) {
+    const annotsEntry = page.node.get(PDFName.of("Annots"));
+    const annotsArray = page.node.lookup(PDFName.of("Annots"));
+
+    if (annotsArray instanceof PDFArray) {
+      for (let i = 0; i < annotsArray.size(); i++) {
+        const item = annotsArray.get(i);
+        if (item instanceof PDFRef) {
+          const annotObj = doc.context.lookup(item);
+          if (annotObj instanceof PDFDict) {
+            const actionRef = annotObj.get(PDFName.of("A"));
+            if (actionRef instanceof PDFRef) {
+              doc.context.delete(actionRef);
+            }
+          }
+          doc.context.delete(item);
+        }
+      }
+    }
+
     page.node.delete(PDFName.of("Annots"));
+    if (annotsEntry instanceof PDFRef) {
+      doc.context.delete(annotsEntry);
+    }
   }
 }
 
@@ -22,14 +44,19 @@ export async function scrubPdfMetadata(
   const stripAnnots = options.stripPageAnnotations ?? false;
 
   if (mode === "rebuild") {
+    if (stripAnnots) {
+      // Remove /Annots before copyPages so indirect annotation objects and their
+      // action dictionaries are never cloned into the rebuilt PDFContext.
+      for (const page of source.getPages()) {
+        page.node.delete(PDFName.of("Annots"));
+      }
+    }
+
     const clean = await PDFDocument.create({ updateMetadata: false });
     const indices = source.getPageIndices();
     if (indices.length > 0) {
       const copiedPages = await clean.copyPages(source, indices);
       for (const page of copiedPages) {
-        if (stripAnnots) {
-          page.node.delete(PDFName.of("Annots"));
-        }
         clean.addPage(page);
       }
     }
