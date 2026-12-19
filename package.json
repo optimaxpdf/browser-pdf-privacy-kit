@@ -1,7 +1,7 @@
 {
   "name": "@optimaxpdf/browser-pdf-privacy-kit",
   "version": "0.1.0",
-  "description": "Client-side TypeScript PDF toolkit for local merge, split, and privacy-risk inspection with zero file uploads.",
+  "description": "Client-side TypeScript PDF library for local merge, split, metadata scrubbing, and privacy-risk inspection with zero file uploads.",
   "type": "module",
   "exports": {
     ".": {
@@ -16,30 +16,47 @@
     "README.md",
     "LICENSE",
     "SECURITY.md",
-    "BENCHMARKS.md"
+    "BENCHMARKS.md",
+    "CHANGELOG.md"
   ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit",
-    "test": "node --test dist/test/*.test.js",
-    "check": "npm run typecheck && npm run build && npm test"
+    "build:test": "tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "npm run build:test && node --test dist-test/test/*.test.js",
+    "smoke": "node examples/node-smoke.mjs",
+    "check": "npm run typecheck && npm run build && npm test && npm run smoke",
+    "prepublishOnly": "npm run check"
   },
   "keywords": [
     "pdf",
+    "pdf-tools",
+    "pdf-metadata",
+    "pdf-security",
     "privacy",
+    "privacy-first",
     "client-side",
     "browser",
     "offline",
+    "no-upload",
     "typescript",
     "merge",
     "split",
-    "metadata"
+    "metadata-scrubber",
+    "web-worker"
   ],
   "repository": {
     "type": "git",
     "url": "https://github.com/optimaxpdf/browser-pdf-privacy-kit.git"
   },
+  "bugs": {
+    "url": "https://github.com/optimaxpdf/browser-pdf-privacy-kit/issues"
+  },
   "homepage": "https://optimaxpdf.com",
+  "author": "Optimax PDF <info@optimaxpdf.com> (https://optimaxpdf.com)",
   "license": "MIT",
   "dependencies": {
     "pdf-lib": "^1.17.1"

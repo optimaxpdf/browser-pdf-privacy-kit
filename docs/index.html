@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Browser PDF Privacy Kit | Zero-Upload PDF Metadata &amp; Risk Inspector</title>
+  <meta name="description" content="Inspect PDF Info metadata, XMP streams, external URIs, JavaScript actions, and redaction-safety risks locally in your browser with zero file uploads." />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --low-bg: #dcfce7;
+      --low-fg: #166534;
+      --med-bg: #fef3c7;
+      --med-fg: #92400e;
+      --high-bg: #fee2e2;
+      --high-fg: #991b1b;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --border: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --low-bg: #052e16;
+      --low-fg: #86efac;
+      --med-bg: #451a03;
+      --med-fg: #fcd34d;
+      --high-bg: #450a0a;
+      --high-fg: #fca5a5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 24px 20px 64px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    header h1 { font-size: 1.35rem; margin: 0; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; }
+    button.btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    button.btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.btn-primary:hover { background: var(--accent-hover); }
+    .dropzone {
+      display: block;
+      border: 2px dashed var(--border);
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .dropzone.dragover { border-color: var(--accent); }
+    .dropzone input { display: none; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-top: 20px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge-low { background: var(--low-bg); color: var(--low-fg); }
+    .badge-medium { background: var(--med-bg); color: var(--med-fg); }
+    .badge-high { background: var(--high-bg); color: var(--high-fg); }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      word-break: break-word;
+    }
+    th { width: 34%; color: var(--muted); font-weight: 600; }
+    ul.findings { margin: 10px 0 0; padding-left: 20px; }
+    ul.findings li { margin-bottom: 6px; }
+    footer {
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Browser PDF Privacy Kit Local Inspector</h1>
+        <p class="subtitle">Runs 100% client-side in browser memory. Files are never uploaded to any server.</p>
+      </div>
+      <button id="themeToggle" class="btn" type="button" aria-label="Toggle color theme">Dark mode</button>
+    </header>
+
+    <label id="dropzone" class="dropzone" for="pdfInput">
+      <strong>Drop a PDF here or click to select a local file</strong>
+      <p class="subtitle">Checks Info metadata, XMP XML streams, external URIs, scripts, embedded files, incremental updates, and unapplied redaction annotations.</p>
+      <input id="pdfInput" type="file" accept="application/pdf,.pdf" />
+    </label>
+
+    <div id="status" class="card hidden"></div>
+
+    <div id="results" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div>
+            <strong id="fileName"></strong>
+            <div id="fileMeta" class="subtitle"></div>
+          </div>
+          <div class="row">
+            <span id="riskBadge" class="badge"></span>
+            <button id="scrubBtn" class="btn btn-primary" type="button">Scrub Metadata &amp; Download Clean Copy</button>
+          </div>
+        </div>
+        <ul id="findingsList" class="findings"></ul>
+      </div>
+
+      <div class="card">
+        <strong>Metadata &amp; Structural Audit</strong>
+        <table>
+          <tbody id="auditTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>
+      Open-source MIT library:
+      <a href="https://github.com/optimaxpdf/browser-pdf-privacy-kit">optimaxpdf/browser-pdf-privacy-kit</a>
+      &middot;
+      Need a full browser-based PDF suite (merge, split, compress, watermark, compare)? Visit
+      <a href="https://optimaxpdf.com">Optimax PDF</a>.
+    </footer>
+  </div>
+
+  <script type="module">
+    import { PDFDocument, PDFDict, PDFName, PDFStream, PDFString, PDFHexString } from "https://esm.sh/pdf-lib@1.17.1";
+
+    const root = document.documentElement;
+    const toggleBtn = document.getElementById("themeToggle");
+    const savedTheme = localStorage.getItem("bppk-theme") || "light";
+    function applyTheme(theme) {
+      root.setAttribute("data-theme", theme);
+      toggleBtn.textContent = theme === "dark" ? "Light mode" : "Dark mode";
+      localStorage.setItem("bppk-theme", theme);
+    }
+    applyTheme(savedTheme);
+    toggleBtn.addEventListener("click", () => {
+      applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    const dropzone = document.getElementById("dropzone");
+    const pdfInput = document.getElementById("pdfInput");
+    const statusBox = document.getElementById("status");
+    const resultsBox = document.getElementById("results");
+    const scrubBtn = document.getElementById("scrubBtn");
+
+    let currentBytes = null;
+    let currentName = "document.pdf";
+
+    function countAscii(bytes, needle) {
+      const target = new TextEncoder().encode(needle);
+      let count = 0;
+      for (let i = 0; i <= bytes.length - target.length; i++) {
+        let ok = true;
+        for (let j = 0; j < target.length; j++) {
+          if (bytes[i + j] !== target[j]) { ok = false; break; }
+        }
+        if (ok) { count++; i += target.length - 1; }
+      }
+      return count;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function analyzeFile(file) {
+      statusBox.classList.remove("hidden");
+      statusBox.textContent = "Inspecting PDF locally in browser memory...";
+      resultsBox.classList.add("hidden");
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        currentBytes = bytes;
+        currentName = file.name;
+
+        const doc = await PDFDocument.load(bytes, { ignoreEncryption: false, updateMetadata: false });
+        const hasXmp = doc.catalog.get(PDFName.of("Metadata")) !== undefined;
+        const hasAcroForm = Boolean(doc.catalog.lookup(PDFName.of("AcroForm")));
+
+        let jsCount = 0, launchCount = 0, redactCount = 0, overlayCount = 0, embedCount = 0;
+        const uris = new Set();
+        const overlays = new Set(["/Square", "/Circle", "/Polygon", "/Ink", "/Highlight", "/FreeText"]);
+
+        for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+          const dict = obj instanceof PDFDict ? obj : obj instanceof PDFStream ? obj.dict : null;
+          if (!dict) continue;
+          const subtype = dict.lookup(PDFName.of("Subtype"))?.toString();
+          const s = dict.lookup(PDFName.of("S"))?.toString();
+          const type = dict.lookup(PDFName.of("Type"))?.toString();
+
+          const uri = dict.lookup(PDFName.of("URI"));
+          if (uri instanceof PDFString || uri instanceof PDFHexString) uris.add(uri.decodeText());
+          if (dict.get(PDFName.of("JS")) || s === "/JavaScript") jsCount++;
+          if (s === "/Launch") launchCount++;
+          if (type === "/Filespec" || dict.get(PDFName.of("EF"))) embedCount++;
+          if (subtype === "/Redact") redactCount++;
+          else if (subtype && overlays.has(subtype)) overlayCount++;
+        }
+
+        const eofCount = countAscii(bytes, "%%EOF");
+        const findings = [];
+        if (jsCount > 0) findings.push(["high", `Detected ${jsCount} JavaScript action object(s).`]);
+        if (launchCount > 0) findings.push(["high", `Detected ${launchCount} /Launch action(s).`]);
+        if (embedCount > 0) findings.push(["high", `Detected ${embedCount} embedded file attachment reference(s).`]);
+        if (redactCount > 0) findings.push(["high", `Found ${redactCount} unapplied /Redact annotation(s).`]);
+        if (hasXmp) findings.push(["medium", "Catalog contains an XMP XML /Metadata stream."]);
+        if (doc.getAuthor() || doc.getCreator() || doc.getProducer()) findings.push(["medium", "Info dictionary exposes Author, Creator, or Producer metadata."]);
+        if (uris.size > 0) findings.push(["medium", `Found ${uris.size} unique external URI link(s).`]);
+        if (overlayCount > 0) findings.push(["medium", `Found ${overlayCount} overlay/markup annotation(s) that may mask text without removing it.`]);
+        if (eofCount > 1) findings.push(["medium", `Detected ${eofCount} %%EOF markers (incremental updates may retain prior edits).`]);
+
+        const risk = findings.some((f) => f[0] === "high") ? "high" : findings.some((f) => f[0] === "medium") ? "medium" : "low";
+
+        document.getElementById("fileName").textContent = file.name;
+        document.getElementById("fileMeta").textContent = `${doc.getPageCount()} page(s) · ${(bytes.byteLength / 1024).toFixed(1)} KB · processed locally`;
+        const badge = document.getElementById("riskBadge");
+        badge.textContent = `${risk} risk`;
+        badge.className = `badge badge-${risk}`;
+
+        const list = document.getElementById("findingsList");
+        list.innerHTML = findings.length
+          ? findings.map(([sev, msg]) => `<li><strong>[${sev.toUpperCase()}]</strong> ${escapeHtml(msg)}</li>`).join("")
+          : "<li>No common metadata, script, or redaction-pitfall indicators detected.</li>";
+
+        const rows = [
+          ["Title", doc.getTitle() || "None"],
+          ["Author", doc.getAuthor() || "None"],
+          ["Creator", doc.getCreator() || "None"],
+          ["Producer", doc.getProducer() || "None"],
+          ["XMP Metadata Stream", hasXmp ? "Present" : "None"],
+          ["AcroForm Fields", hasAcroForm ? "Present" : "None"],
+          ["External URIs", uris.size ? Array.from(uris).join(", ") : "None"],
+          ["Unapplied /Redact Annots", String(redactCount)],
+          ["Overlay Markup Annots", String(overlayCount)],
+          ["%%EOF Markers (Revisions)", String(eofCount)]
+        ];
+        document.getElementById("auditTable").innerHTML = rows
+          .map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`)
+          .join("");
+
+        statusBox.classList.add("hidden");
+        resultsBox.classList.remove("hidden");
+      } catch (err) {
+        statusBox.textContent = `Could not inspect file: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    }
+
+    scrubBtn.addEventListener("click", async () => {
+      if (!currentBytes) return;
+      const src = await PDFDocument.load(currentBytes, { ignoreEncryption: false, updateMetadata: false });
+      const clean = await PDFDocument.create({ updateMetadata: false });
+      const pages = await clean.copyPages(src, src.getPageIndices());
+      for (const page of pages) clean.addPage(page);
+      const out = await clean.save();
+      const blob = new Blob([out], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = currentName.replace(/\.pdf$/i, "") + "-scrubbed.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    pdfInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (file) analyzeFile(file);
+    });
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      const file = e.dataTransfer?.files?.[0];
+      if (file) analyzeFile(file);
+    });
+  </script>
+</body>
+</html>
