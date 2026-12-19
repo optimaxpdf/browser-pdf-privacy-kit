@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/optimaxpdf/browser-pdf-privacy-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/optimaxpdf/browser-pdf-privacy-kit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-brightgreen)](https://optimaxpdf.github.io/browser-pdf-privacy-kit/)
 
 Client-side TypeScript PDF library for **local merge, split, XMP-safe metadata scrubbing, and structural privacy and redaction-risk inspection** with zero file uploads.
 
@@ -55,19 +56,19 @@ const chunks = await splitPdfByRanges(merged, parsePageRanges("1-2, 3", 3));
 
 ## Honest Limitations
 
-* **Not true content redaction:** Scrubbing metadata and optionally stripping page annotations does not remove visible text, headers, watermarks, or embedded pixels inside page content streams.
-* **Invalidates digital signatures:** Rewriting or scrubbing a signed PDF breaks cryptographic signatures. Check `report.hasDigitalSignatures` and scrub before signing.
-* **Browser memory ceiling:** Processing large PDFs (100+ MB or heavy scanned decks) happens in RAM. Run operations inside a Web Worker (`examples/browser-worker/worker.ts`) and test on target devices.
-* **Encrypted PDFs:** Password-protected PDFs throw `PdfPrivacyKitError` with `code: "ENCRYPTED_PDF"` until unlocked.
-* **Heuristic triage, not formal malware analysis:** Parsed object checks catch common `/JS`, `/Launch`, `/OpenAction`, `/URI`, `/Filespec`, and `/Redact` structures, but do not replace sandboxed security scanning.
+- **Not true content redaction:** Scrubbing metadata and optionally stripping page annotations does not remove visible text, headers, watermarks, or embedded pixels inside page content streams.
+- **Invalidates digital signatures:** Rewriting or scrubbing a signed PDF breaks cryptographic signatures. Check `report.hasDigitalSignatures` and scrub before signing.
+- **Browser memory ceiling:** Processing large PDFs (100+ MB or heavy scanned decks) happens in RAM. Run operations inside a Web Worker (`examples/browser-worker/worker.ts`) and test on target devices.
+- **Encrypted PDFs:** Password-protected PDFs throw `PdfPrivacyKitError` with `code: "ENCRYPTED_PDF"` until unlocked.
+- **Heuristic triage, not formal malware analysis:** Parsed object checks catch common `/JS`, `/Launch`, `/OpenAction`, `/URI`, `/Filespec`, and `/Redact` structures, but do not replace sandboxed security scanning.
 
 ## Docs & Live Demo
 
-* Interactive browser demo: [`docs/index.html`](./docs/index.html)
-* Security policy & threat model: [`SECURITY.md`](./SECURITY.md)
-* Performance & sizing guidance: [`BENCHMARKS.md`](./BENCHMARKS.md)
-* Contributing guidelines: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
-* Release history: [`CHANGELOG.md`](./CHANGELOG.md)
+- Live interactive browser demo: [Try the Zero-Upload PDF Privacy Inspector](https://optimaxpdf.github.io/browser-pdf-privacy-kit/) ([source](./docs/index.html))
+- Security policy & threat model: [`SECURITY.md`](./SECURITY.md)
+- Performance & sizing guidance: [`BENCHMARKS.md`](./BENCHMARKS.md)
+- Contributing guidelines: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+- Release history: [`CHANGELOG.md`](./CHANGELOG.md)
 
 ## Hosted Companion
 
