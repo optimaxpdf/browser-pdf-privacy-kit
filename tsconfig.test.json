@@ -3,6 +3,9 @@
   "compilerOptions": {
     "outDir": "./dist-test",
     "rootDir": ".",
+    "types": [
+      "node"
+    ],
     "declaration": false,
     "declarationMap": false,
     "sourceMap": false
